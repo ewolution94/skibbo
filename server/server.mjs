@@ -13,6 +13,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { createCensus } from './census.mjs';
+import { createFeedback } from './feedback.mjs';
 import { createApi } from './api.mjs';
 import { createRooms } from './rooms.mjs';
 import { createConfig } from '../vendor/ewo/elements/config-server.js';
@@ -62,6 +63,8 @@ const SECURITY_HEADERS = {
 };
 
 const census = createCensus({ target: process.env.SKIBBO_CENSUS ?? '', site: 'skibbo' });
+// The feedback button's script and its reports, relayed to Dashboard (server/feedback.mjs).
+const feedback = createFeedback({ target: process.env.DASHBOARD_URL ?? '', site: 'skibbo' });
 const games = createRooms();
 const api = createApi({ games });
 // Hands the host's seat on, runs out the clocks, clears out empty rooms (server/rooms.mjs → tick).
@@ -163,6 +166,7 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (await census(req, res)) return;
+    if (await feedback(req, res)) return;
     if (await api.handle(req, res)) return;
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405).end();

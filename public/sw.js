@@ -127,6 +127,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   // Census's beacon and page views go straight to the network; a cached copy would be stale.
   if (url.pathname === '/healthz' || url.pathname === '/_e.js' || url.pathname === '/_e') return;
+  // The feedback button's script comes from Dashboard and changes with it: never from the cache.
+  if (url.pathname === '/_f.js' || url.pathname === '/_f') return;
   // The iOS launch images: iOS keeps its own copy from when the app was added to the home screen.
   if (url.pathname.startsWith('/splash/')) return;
   // The game's state and photos are live; a cached answer would be wrong (and the stream never ends).
