@@ -117,6 +117,8 @@ const STRINGS = {
 
     table: 'Am Tisch',
     watchers: 'Schauen zu',
+    tapHint: 'Tippe auf deinen Namen, um dein Aussehen zu ändern.',
+    tapHintHost: 'Tippe auf deinen Namen, um dein Aussehen zu ändern. Tippe auf jemanden, um sein Menü zu öffnen.',
     tableOrder: 'In dieser Reihenfolge wird gespielt.',
     teamOrder: 'Gegenüber spielt zusammen: {teams}.',
     invite: 'Lade mit dem Code oder dem QR-Code ein.',
@@ -345,6 +347,8 @@ const STRINGS = {
 
     table: 'At the table',
     watchers: 'Watching',
+    tapHint: 'Tap your name to change your look.',
+    tapHintHost: 'Tap your name to change your look. Tap a player for their menu.',
     tableOrder: 'Turns go in this order.',
     teamOrder: 'Partners sit opposite: {teams}.',
     invite: 'Invite people with the code or the QR code.',

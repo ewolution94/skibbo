@@ -177,6 +177,8 @@
     {#if p.id === view.me}<small>{t('you')}</small>{/if}
     {#if p.id === view.host}<small>{t('host')}</small>{/if}
     {#if p.bot}{@const level = p.level ?? 'journeyman'}<small class="rank"><span class="sr-only">{t('bot')}: </span><BotRank {level} decorative />{t(`level_${level}`)}</small>{/if}
+    <!-- A tap opens something here: your look, or for the host the player's sheet (plans/text-like-controls.md). -->
+    {#if tappable}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>{/if}
   </svelte:element>
 {/snippet}
 
@@ -201,6 +203,7 @@
     <div class="chairs" role="list">
       {#each seated as p, i (p.id)}{@render playerRow(p, i + 1)}{/each}
     </div>
+    <p class="hint">{isHost ? t('tapHintHost') : t('tapHint')}</p>
     <p class="hint">{t('tableOrder')}</p>
     <div class="row">
       {#if amSeated}
@@ -411,6 +414,17 @@
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--navy);
+  }
+  .player .chev {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-left: -2px;
+    fill: none;
+    stroke: var(--navy);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .player small.rank {
     display: inline-flex;
