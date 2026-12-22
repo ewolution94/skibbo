@@ -4,5 +4,6 @@
   "settings": {
     "lang": { "family": true, "default": "de" },
     "sounds": { "family": true }
-  }
+  },
+  "notices": []
 }

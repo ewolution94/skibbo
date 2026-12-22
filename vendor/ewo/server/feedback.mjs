@@ -2,12 +2,14 @@
 // Dashboard (plans/feedback.md in the workspace; copied from .claude/skills/add-feedback). No
 // dependencies.
 //
-// GET /_f.js goes to Dashboard's /v1/feedback.js and POST /_f to /v1/feedback, both on this origin, so
-// the CSP stays 'self'. The report goes on with X-Site naming this app and X-Client, a salted hash of
+// GET /_f goes to Dashboard's /v1/feedback.js and POST /_f to /v1/feedback, both on this origin, so the
+// CSP stays 'self'. The pages load the script as /_f: on a path ending in .js Cloudflare replaces our
+// no-cache with four hours, and an update notice would come that late. /_f.js answers the same, for
+// pages from before. The report goes on with X-Site naming this app and X-Client, a salted hash of
 // the sender's address for Dashboard's rate limit; the address itself never leaves this process.
 // Here as there: JSON only, 16 KB at most, five reports per sender in ten minutes.
 //
-// Without a target (local runs, CI) or with Dashboard down, /_f.js is an empty script, so the button
+// Without a target (local runs, CI) or with Dashboard down, the script is empty, so the button
 // simply doesn't appear and nothing fails in the console; a report gets a 503 or 502, and the button
 // keeps the text.
 
@@ -45,7 +47,7 @@ export function createFeedback({ target, site, timeout = 5000 }) {
     const { pathname } = new URL(req.url, 'http://localhost');
     if (pathname !== '/_f' && pathname !== '/_f.js') return false;
 
-    if (pathname === '/_f.js') {
+    if (pathname === '/_f.js' || req.method === 'GET' || req.method === 'HEAD') {
       if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end(), true;
       if (!target) return emptyScript(res, req.method), true;
       try {
