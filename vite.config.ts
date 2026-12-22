@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 // Plain ESM modules shared with the production server.
 // @ts-expect-error untyped server module
-import { createCensus } from './server/census.mjs';
+import { createCensus } from './vendor/ewo/server/census.mjs';
 // @ts-expect-error untyped server module
 import { createApi } from './server/api.mjs';
 // @ts-expect-error untyped server module

@@ -112,12 +112,12 @@ This mirrors Würfle and Stammtisch:
 
 ```
 server/
-  server.mjs     the production server: /healthz, the API, the built page, the Census forwarder
+  server.mjs     the production server: the API on Folio's shared one (vendor/ewo/server: /healthz, the
+                 built page, headers, the Census and feedback forwarders; change it in Folio)
   api.mjs        the rooms over HTTP and SSE
   rooms.mjs      tables with a code, seats, the host, bots, the clock, rounds
   rules.mjs      the game as a pure state machine, with each seat's view (also run by the page alone)
   bots.mjs       the three ranks, reading only their own seat's view
-  census.mjs     forwards /_e and /_e.js to Census
 src/
   App.svelte     the routes: the start, /solo, /KXPT
   components/    Home, Join, Lobby, Game (a room), SoloGame, Table, Plate, RoundEnd, Final, Settings, Guide …
