@@ -112,7 +112,8 @@ export function createRooms({ clock = realClock, randomInt = (n) => cryptoInt(n)
     return r && watcher(r, hit.seat.player) ? { ...hit.seat } : null;
   }
 
-  /** The player whose seat this key belongs to; without one the page only watches. */
+  /** The player whose seat this key belongs to; without one the page only watches. Never look a page up by the public
+   *  id: every page gets everyone's, and could open their hand with it (tests/streams.test.mjs). */
   function watcher(r, key) {
     if (typeof key !== 'string' || !key) return null;
     for (const p of r.players.values()) if (p.watch === key && !p.left && !p.bot) return p;
