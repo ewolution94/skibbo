@@ -113,8 +113,9 @@ This mirrors Würfle and Stammtisch:
 ```
 server/
   server.mjs     the production server: the API on Folio's shared one (vendor/ewo/server: /healthz, the
-                 built page, headers, the Census and feedback forwarders; change it in Folio)
-  api.mjs        the rooms over HTTP and SSE
+                 built page, headers, the Census and feedback forwarders, the rooms over HTTP and SSE in
+                 room-api.mjs; change it in Folio)
+  api.mjs        what the shared room API needs to know about Skibbo: the lobby's choices, the token
   rooms.mjs      tables with a code, seats, the host, bots, the clock, rounds
   rules.mjs      the game as a pure state machine, with each seat's view (also run by the page alone)
   bots.mjs       the three ranks, reading only their own seat's view
