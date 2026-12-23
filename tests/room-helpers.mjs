@@ -33,14 +33,14 @@ export function fakeClock(start = 1_000_000) {
 
 export function setup(seed = 7) {
   const clock = fakeClock();
-  const rooms = createRooms({ clock, randomInt: seeded(seed) });
+  const rooms = withIds(createRooms({ clock, randomInt: seeded(seed) }));
   return { clock, rooms };
 }
 
 /** A page on the room's stream, keeping the latest view. */
-export function watch(rooms, code, playerId = null) {
+export function watch(rooms, code, key = null) {
   const page = { view: null };
-  page.close = rooms.subscribe(code, playerId, (event, data) => {
+  page.close = rooms.subscribe(code, key, (event, data) => {
     if (event === 'view') page.view = JSON.parse(data);
   });
   return page;
@@ -56,4 +56,14 @@ export function table(rooms, others = 2) {
   const pages = seats.map((s) => watch(rooms, host.code, s.player));
   const act = (seat, action, body = {}) => rooms.act(host.code, seat.token, action, body);
   return { code: host.code, seats, pages, host, act };
+}
+
+/** The rooms, with every seat's player id beside its keys: `id` is what the views name, `player` opens the stream. */
+export function withIds(rooms) {
+  const known = (seat) => ({ ...seat, id: rooms.view(seat.code, seat.player).me });
+  return Object.defineProperties({}, {
+    ...Object.getOwnPropertyDescriptors(rooms),
+    create: { value: (body) => known(rooms.create(body)), enumerable: true },
+    join: { value: (code, body) => known(rooms.join(code, body)), enumerable: true },
+  });
 }

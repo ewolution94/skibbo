@@ -108,9 +108,19 @@ export function createRooms({ clock = realClock, randomInt = (n) => cryptoInt(n)
     for (const [k, v] of keyed) if (t - v.at > KEY_TTL) keyed.delete(k);
     const hit = keyed.get(key);
     if (!hit || (code && hit.seat.code !== code)) return null;
-    const p = rooms.get(hit.seat.code)?.players.get(hit.seat.player);
-    return p && !p.left ? { ...hit.seat } : null;
+    const r = rooms.get(hit.seat.code);
+    return r && watcher(r, hit.seat.player) ? { ...hit.seat } : null;
   }
+
+  /** The player whose seat this key belongs to; without one the page only watches. */
+  function watcher(r, key) {
+    if (typeof key !== 'string' || !key) return null;
+    for (const p of r.players.values()) if (p.watch === key && !p.left && !p.bot) return p;
+    return null;
+  }
+
+  /** What a page keeps for its chair: `player` opens its stream, `token` makes its moves. */
+  const seatOf = (r, p) => ({ code: r.code, player: p.watch, token: p.token });
 
   function remember(key, seat) {
     if (typeof key === 'string' && KEY.test(key)) keyed.set(key, { seat, at: clock.now() });
@@ -164,6 +174,8 @@ export function createRooms({ clock = realClock, randomInt = (n) => cryptoInt(n)
     const p = {
       id: randomBytes(6).toString('base64url'),
       token: bot ? '' : randomBytes(18).toString('base64url'),
+      // The key that opens this seat's stream.
+      watch: bot ? '' : randomBytes(18).toString('base64url'),
       name,
       avatar: cleanAvatar(rawAvatar, random),
       bot,
@@ -477,7 +489,7 @@ export function createRooms({ clock = realClock, randomInt = (n) => cryptoInt(n)
       rooms.set(code, r);
       const p = addPlayer(r, name, avatar);
       r.host = p.id;
-      return remember(key, { code, player: p.id, token: p.token });
+      return remember(key, seatOf(r, p));
     },
 
     /** A quick look before joining: does the room exist, and is it open? */
@@ -498,18 +510,18 @@ export function createRooms({ clock = realClock, randomInt = (n) => cryptoInt(n)
       if (again) return again;
       if (typeof token === 'string' && token) {
         for (const p of r.players.values()) {
-          if (p.token === token && !p.left && !p.bot) return { code: r.code, player: p.id, token: p.token };
+          if (p.token === token && !p.left && !p.bot) return seatOf(r, p);
         }
         if (!cleanName(name)) throw new GameError('no-player', 401);
       }
       const p = addPlayer(r, name, avatar);
       touch(r);
-      return remember(key, { code: r.code, player: p.id, token: p.token });
+      return remember(key, seatOf(r, p));
     },
 
-    view(code, playerId = null) {
+    view(code, key = null) {
       const r = room(code);
-      return view(r, playerId ? (r.players.get(playerId) ?? null) : null);
+      return view(r, watcher(r, key));
     },
 
     /**
@@ -517,10 +529,9 @@ export function createRooms({ clock = realClock, randomInt = (n) => cryptoInt(n)
      * unsubscribe function.
      * @param {(event: string, data: string) => void} send
      */
-    subscribe(code, playerId, send) {
+    subscribe(code, key, send) {
       const r = room(code);
-      const p = r.players.get(String(playerId ?? ''));
-      const me = p && !p.left && !p.bot ? p : null;
+      const me = watcher(r, key);
       /** @type {Subscriber} */
       const sub = { player: me?.id ?? null, send };
       r.subscribers.add(sub);

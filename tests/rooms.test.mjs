@@ -26,7 +26,7 @@ test('a room: the host makes it, others join by its code, everyone sees the same
   assert.deepEqual(t.pages[0].view.settings, DEFAULT_SETTINGS);
   assert.deepEqual(t.pages[0].view.rules, RULES);
   assert.equal(t.pages[0].view.order.length, 3);
-  assert.equal(t.pages[1].view.host, t.host.player);
+  assert.equal(t.pages[1].view.host, t.host.id);
   assert.deepEqual(rooms.info(t.code), { code: t.code, phase: 'lobby', players: 3, full: false });
   refused(() => rooms.join('ZZZZ', { name: 'X' }), 'no-room');
   refused(() => rooms.create({ name: '' }), 'name');
