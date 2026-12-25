@@ -5,5 +5,24 @@
     "lang": { "family": true, "default": "de" },
     "sounds": { "family": true }
   },
-  "notices": []
+  "notices": [
+    {
+      "note": "A move that didn't get through comes back into your hand, and you can play on.",
+      "title": { "en": "Your card comes back", "de": "Deine Karte kommt zurück" },
+      "body": { "de": "Kommt ein Zug bei schlechtem Netz nicht an, liegt die Karte wieder auf deiner Hand und du spielst einfach weiter." },
+      "href": "/"
+    },
+    {
+      "note": "On a computer, drag a card from your hand onto a discard pile to end your turn.",
+      "title": { "en": "Drag to discard", "de": "Ablegen durch Ziehen" },
+      "body": { "de": "Am Computer kannst du eine Karte jetzt mit der Maus auf einen Ablagestapel ziehen." },
+      "href": "/"
+    },
+    {
+      "note": "Come back to a table on a slow connection and your seat and your hand are still yours.",
+      "title": { "en": "Your seat stays yours", "de": "Dein Platz bleibt deiner" },
+      "body": { "de": "Kommst du bei schlechtem Netz an den Tisch zurück, wartet dein Platz auf dich, samt deinen Karten." },
+      "href": "/"
+    }
+  ]
 }

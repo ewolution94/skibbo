@@ -30,12 +30,17 @@ try {
 
 // The splash screen's switch (#splash, written into index.html by plans/splash-rollout/launch.mjs).
 // Copy this block to the end of the app's pre-paint script (public/boot.js or its equivalent, a
-// classic script in <head>: the CSP allows no inline script). TCGSL's public/boot.js is the original.
+// script in <head> that runs before the first paint). TCGSL's public/boot.js is the original.
 //
 // The splash shows in the installed app only, or with ?splash for a look in a browser tab. It starts
 // where the iOS launch image left the mark, plays once, then fades into the app once the first screen
 // is in (the app dispatches `splash:ready`), and it never stays past 1.5 s: on a slow connection the
 // app's skeletons take over. Once faded it leaves the DOM, which keeps it out of every view transition.
+//
+// The move waits for a painted frame (`splash-go`): a CSS animation's clock starts the moment its
+// style applies, which can be long before the first frame reaches the screen, and iOS has swapped
+// its launch image for the web view by then. Without the wait you see white, then the mark already
+// part-way through its move. See learnings/offline-and-service-workers.md.
 try {
   var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   if (standalone || /[?&]splash\b/.test(location.search)) {
@@ -69,7 +74,23 @@ try {
       ready = true;
       if (played) leave();
     });
-    setTimeout(leave, 1500);
+    // The frame after the splash's own first paint: rAF runs before a frame, so the second one is
+    // the first moment the mark is known to have been on screen. `still` plays nothing at all, which
+    // is also how reduced motion is honoured (the keyframe rules are the more specific ones).
+    var going = false;
+    var go = function () {
+      if (going) return;
+      going = true;
+      if (!still) root.classList.add('splash-go');
+      // From here, not from boot: a slow start must not eat the move.
+      setTimeout(leave, 1500);
+    };
+    requestAnimationFrame(function () {
+      requestAnimationFrame(go);
+    });
+    // Should frames be starved (the app opened into the background), start anyway: the splash can
+    // never be left up without a way out.
+    setTimeout(go, 400);
   } else {
     addEventListener('DOMContentLoaded', function () {
       var splash = document.getElementById('splash');

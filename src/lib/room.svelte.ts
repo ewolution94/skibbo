@@ -72,6 +72,7 @@ export class Room {
 
   /** Resolves with the first view (the room is ready to show); rejects when `signal` gives up. */
   ready(signal?: AbortSignal) {
+    if (signal?.aborted) return Promise.reject(signal.reason);
     if (this.view) return Promise.resolve();
     return new Promise<void>((resolve, reject) => {
       const done = () => {

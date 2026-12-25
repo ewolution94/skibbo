@@ -49,7 +49,13 @@
   let code = $state('');
   let error = $state('');
   let setup: SoloSetup = $state(savedSetup());
-  const unfinished = savedSolo();
+  /** A game left unfinished here; another tab may finish it meanwhile. */
+  let unfinished = $state.raw(savedSolo());
+  $effect(() => {
+    const look = () => (unfinished = savedSolo());
+    addEventListener('storage', look);
+    return () => removeEventListener('storage', look);
+  });
   let key = newKey();
 
   const cleanCode = $derived(code.trim().toUpperCase());

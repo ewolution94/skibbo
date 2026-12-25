@@ -4,10 +4,10 @@
 // (`skibbo:solo`), so a reload or a locked phone carries on where it was; finished games go into the
 // record (`skibbo:record`): games played and won, for the start page.
 
-import { act, createGame, nextRound, RuleError, standings, view as ruleView } from '../../server/rules.mjs';
+import { act, createGame, DECK_SIZE, isCard, nextRound, PILES, PLAYERS, RuleError, standings, view as ruleView } from '../../server/rules.mjs';
 import { botMove } from '../../server/bots.mjs';
 import { ApiError, type GameState, type Level, type Stock, type TableEvent, type Target } from './api';
-import { randomAvatar, type Avatar } from './avatar';
+import { isAvatar, randomAvatar, type Avatar } from './avatar';
 import type { Driver, MatchView, Move, Person } from './match';
 
 const GAME = 'skibbo:solo';
@@ -68,13 +68,40 @@ function write(key: string, value: unknown) {
   }
 }
 
-export const record = $state<Record>(read<Record>(RECORD) ?? { played: 0, won: 0 });
+/** The record as it's kept now, or null: a damaged one counts from nothing again, never as NaN. */
+function savedRecord(): Record | null {
+  const r = read<Record>(RECORD);
+  if (!r || typeof r !== 'object') return null;
+  const count = (n: unknown) => (Number.isSafeInteger(n) && (n as number) > 0 ? (n as number) : 0);
+  return { played: Math.max(count(r.played), count(r.won)), won: count(r.won) };
+}
+
+export const record = $state<Record>(savedRecord() ?? { played: 0, won: 0 });
+
+/** Can this save be played on? Every card of the deck exactly once, and all the rest the rules read. */
+function playable(s: Saved | null): s is Saved {
+  try {
+    const g = s!.state as any;
+    if (g.phase !== 'play' && g.phase !== 'roundEnd') return false;
+    if (!Number.isInteger(g.players) || g.players < PLAYERS.min || g.players > PLAYERS.max) return false;
+    if (!Number.isInteger(g.turn) || g.turn < 0 || g.turn >= g.players || !Number.isInteger(g.turnNo) || !Number.isInteger(g.round)) return false;
+    if (g.build.length !== PILES || g.seats.length !== g.players || g.scores.length !== g.players || !g.scores.every(Number.isFinite)) return false;
+    if (!g.seats.every((seat: any) => seat.discards.length === PILES)) return false;
+    const cards = [g.draw, g.done, ...g.build, ...g.seats.flatMap((seat: any) => [seat.stock, seat.hand, ...seat.discards])].flat();
+    if (cards.length !== DECK_SIZE || new Set(cards).size !== DECK_SIZE || !cards.every(isCard)) return false;
+    if (g.phase === 'roundEnd' && !Array.isArray(g.result?.left)) return false;
+    if (typeof g.rules.target !== 'number' || (g.teams !== null && !Array.isArray(g.teams))) return false;
+    if (typeof s!.id !== 'string' || typeof s!.setup.bots !== 'number' || s!.people.length !== g.players) return false;
+    return s!.people.every((p, i) => typeof p.name === 'string' && isAvatar(p.avatar) && p.bot === i > 0);
+  } catch {
+    return false;
+  }
+}
 
 /** A solo game left unfinished on this device, if any. */
 export const savedSolo = () => {
   const s = read<Saved>(GAME);
-  const phase = (s?.state as { phase?: string } | undefined)?.phase;
-  return s && (phase === 'play' || phase === 'roundEnd') ? s : null;
+  return playable(s) ? s : null;
 };
 
 /** Teams need four or six at the table. */
@@ -102,8 +129,8 @@ export class Solo implements Driver {
       this.#people = saved.people;
       this.#state = saved.state;
       this.#id = saved.id;
-      this.#events = saved.events ?? [];
-      this.#seq = saved.seq ?? 0;
+      this.#events = Array.isArray(saved.events) ? saved.events.filter((e) => Number.isInteger(e?.n)) : [];
+      this.#seq = Math.max(Number.isInteger(saved.seq) ? saved.seq : 0, this.#events.at(-1)?.n ?? 0);
     } else {
       this.#setup = setup;
       this.#people = [
@@ -174,8 +201,10 @@ export class Solo implements Driver {
     const top = (standings(this.#state) as { seat: number; place: number }[]).filter((x) => x.place === 1).map((x) => x.seat);
     const team = (this.#state.teams as number[][] | null)?.find((t) => t.includes(0)) ?? [0];
     this.won = top.some((seat) => team.includes(seat));
-    record.played += 1;
-    if (this.won) record.won += 1;
+    // Another tab may have finished games since this page opened: count on from what's kept.
+    const kept = savedRecord() ?? record;
+    record.played = kept.played + 1;
+    record.won = kept.won + (this.won ? 1 : 0);
     write(RECORD, { ...record });
   }
 

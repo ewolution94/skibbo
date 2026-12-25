@@ -44,13 +44,16 @@
 
   /**
    * Into a room: its stream opens and the screen changes once the first view is there, so the lobby
-   * shows whole. Until then the button that asked holds (Folio's track()); `signal` gives up.
+   * shows whole. Until then the button that asked holds (Folio's track()); `signal` gives up. `here`:
+   * still on the page that asked; someone who went Back meanwhile isn't pulled into the room.
    */
-  async function enter(seat: Seat, signal?: AbortSignal) {
+  async function enter(seat: Seat, here: () => boolean, signal?: AbortSignal) {
+    if (!here()) throw new Error('left');
     const next = new Room(seat.code, seat);
     next.connect();
     try {
       await next.ready(signal);
+      if (!here()) throw new Error('left');
     } catch (error) {
       next.close();
       throw error;
@@ -77,7 +80,11 @@
     room = null;
   }
 
-  /** Coming back to a room's link: take the saved seat again (the server checks it). */
+  /**
+   * Coming back to a room's link: take the saved seat again (the server checks it). Only its word that
+   * the room or the seat is gone gives the seat up; with a slow network, or Cloudflare in trouble, the
+   * hand is still there, so it asks again after a moment (the effect below).
+   */
   async function reclaim(c: string) {
     const seat = savedSeat(c);
     if (!seat) return;
@@ -85,9 +92,10 @@
     try {
       const ready = new AbortController();
       const timer = setTimeout(() => ready.abort(), 15_000);
-      await enter(await api.join(c, '', null, seat.token, undefined, ready.signal), ready.signal).finally(() => clearTimeout(timer));
+      await enter(await api.join(c, '', null, seat.token, undefined, ready.signal), () => code === c, ready.signal).finally(() => clearTimeout(timer));
     } catch (error) {
-      if (error instanceof ApiError && error.code !== 'offline') forgetSeat(c);
+      if (error instanceof ApiError && (error.code === 'no-room' || error.code === 'no-player')) forgetSeat(c);
+      else if (code === c) await new Promise((r) => setTimeout(r, 1500));
     } finally {
       reclaiming = false;
     }
@@ -115,8 +123,10 @@
     // At /solo with no game in hand (a reload): the saved one, or the start page.
     if (soloPath && !solo) {
       const resumed = Solo.resume({ name: lastName || 'Du', avatar: savedAvatar() });
-      if (resumed) solo = resumed;
-      else go('/', true);
+      if (resumed) {
+        solo = resumed;
+        lastSetup = resumed.setup;
+      } else go('/', true);
     }
     if (!soloPath && solo) {
       solo.close();
@@ -163,7 +173,7 @@
         {code}
         onjoin={async (seat, name, signal) => {
           saveName(name);
-          await enter(seat, signal);
+          await enter(seat, () => code === seat.code, signal);
         }}
         onback={() => go('/')}
       />
@@ -172,7 +182,7 @@
     <Home
       oncreate={async (seat, name, signal) => {
         saveName(name);
-        await enter(seat, signal);
+        await enter(seat, () => path === '/', signal);
       }}
       onjoin={(c) => go(`/${c}`)}
       onsolo={startSolo}

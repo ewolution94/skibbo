@@ -169,7 +169,6 @@
     class:away={!p.online}
     type={tappable ? 'button' : undefined}
     onclick={tappable ? () => tapPlayer(p) : undefined}
-    role={tappable ? undefined : 'listitem'}
   >
     {#if chair !== null}<span class="chair">{chair}</span>{/if}
     <Avatar avatar={p.avatar} size={30} />
@@ -201,7 +200,7 @@
       <span class="label">{seated.length}/{MAX}</span>
     </div>
     <div class="chairs" role="list">
-      {#each seated as p, i (p.id)}{@render playerRow(p, i + 1)}{/each}
+      {#each seated as p, i (p.id)}<div class="li" role="listitem">{@render playerRow(p, i + 1)}</div>{/each}
     </div>
     <p class="hint">{isHost ? t('tapHintHost') : t('tapHint')}</p>
     <p class="hint">{t('tableOrder')}</p>
@@ -219,7 +218,7 @@
     {#if watching.length}
       <span class="label">{t('watchers')}</span>
       <div class="chairs" role="list">
-        {#each watching as p (p.id)}{@render playerRow(p, null)}{/each}
+        {#each watching as p (p.id)}<div class="li" role="listitem">{@render playerRow(p, null)}</div>{/each}
       </div>
     {/if}
   </section>
@@ -327,6 +326,7 @@
 <style>
   .lobby {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     max-width: 520px;
     margin: 12px auto 0;
@@ -380,7 +380,12 @@
     flex-direction: column;
     gap: 2px;
   }
+  .li {
+    display: flex;
+  }
   .player {
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 10px;

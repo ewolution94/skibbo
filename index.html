@@ -53,27 +53,34 @@
       /* The splash screen, written by development/plans/splash-rollout/launch.mjs: edit there, not here.
          The pre-paint script turns it on in the installed app (or with ?splash) and takes it away. It starts
          as the launch image left off: the mark, 120 pt, in the middle of the screen on the system's page
-         colour (iOS picks the launch image by the system's appearance, not the app's saved theme). Then
-         the mark makes its move, a glint crosses, and the splash fades into the app. Longhands only:
-         Vite's minifier turns an animation shorthand without a name into `animation: none`. The mark's
-         <svg> is 0 × 0 in the markup, so without this style (offline, a blocked file) nothing shows. */
+         colour (iOS picks the launch image by the system's appearance, not the app's saved theme). Then,
+         on the frame after that first paint (`.splash-go`, added by the switch), the mark makes its move,
+         a glint crosses, and the splash fades into the app. Longhands only: Vite's minifier turns an
+         animation shorthand without a name into `animation: none`. The mark's <svg> is 0 × 0 in the
+         markup, so without this style (offline, a blocked file) nothing shows.
+         One or two frames of the splash come back in a different gamma on a real iPhone, a third of a
+         second in: the whole screen a shade lighter, iOS's own pixels beside it untouched. Neither
+         will-change: opacity on the overlay nor color-interpolation-filters: sRGB on the mark's shadow
+         moved it, and both are out again; see learnings/offline-and-service-workers.md before trying a
+         third. It reproduces on neither the simulator nor Chromium. */
       #splash { display: none; }
       .splash #splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #e7e0d3; touch-action: none; }
       @media (prefers-color-scheme: light) { .splash #splash { background: #e7e0d3; } }
       #splash svg { width: 120px; height: 120px; translate: 0 calc(-1 * var(--splash-lift, 0px)); }
       #splash :where(g[class], .trace) { transform-box: view-box; animation-duration: 560ms; animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); animation-delay: 60ms; animation-fill-mode: both; }
-      #splash .gl { animation-name: splash-glint; animation-duration: 640ms; }
+      .splash-go #splash .gl { animation-name: splash-glint; animation-duration: 640ms; }
       @keyframes splash-glint { to { transform: translateX(2000px); } }
       #splash .p0 { transform-origin: 512px 256px; }
       #splash .p1 > circle { transform-origin: 512px 256px; }
-      #splash .p0 { animation-name: splash-sk-w; animation-duration: 640ms; }
-      #splash .p1 > circle { animation-duration: 640ms; animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); animation-delay: 60ms; animation-fill-mode: both; animation-name: splash-sk-s; }
+      .splash-go #splash .p0 { animation-name: splash-sk-w; animation-duration: 640ms; }
+      .splash-go #splash .p1 > circle { animation-duration: 640ms; animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); animation-delay: 60ms; animation-fill-mode: both; animation-name: splash-sk-s; }
       @keyframes splash-sk-w { 26% { transform: rotate(13deg); } 52% { transform: rotate(-8deg); } 76% { transform: rotate(3deg); } 92%, 100% { transform: none; } }
       @keyframes splash-sk-s { 0%, 58% { transform: none; } 72% { transform: scale(0.6); } 88% { transform: scale(1.35); } 100% { transform: none; } }
       .splash-out #splash { opacity: 0; pointer-events: none; transition: opacity 320ms ease; }
       .splash-out #splash svg { scale: 1.08; transition: scale 320ms cubic-bezier(0.3, 0, 0.2, 1); }
+      /* Reduced motion plays no move at all: the switch leaves .splash-go off, so there is no rule here to
+         undo (one on #splash never could — each part's own rule is the more specific). */
       @media (prefers-reduced-motion: reduce) {
-        #splash :where(g[class], .trace) { animation: none; }
         .splash-out #splash { transition-duration: 200ms; }
         .splash-out #splash svg { scale: none; }
       }

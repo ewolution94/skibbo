@@ -65,7 +65,8 @@
 
   const me = $derived(match.me);
   /** Your moves on their way to the server, shown already. */
-  let pending: { move: Move; after: number }[] = $state([]);
+  // Raw: a deep $state wraps its entries, and a refused move is taken out by identity (send()).
+  let pending: { move: Move; after: number }[] = $state.raw([]);
   const s: GameState = $derived(withMoves(match.state, pending.map((p) => p.move), me));
   const over = $derived(match.over || s.phase === 'over');
   const partner = $derived(me >= 0 ? partnerOf(s, me) : -1);
@@ -180,7 +181,8 @@
   }
 
   async function launch(card: CardId, as: number, from: Rect | null, toEl: Element | Rect | null, ms = 300): Promise<void> {
-    if (!from || !toEl || !stageEl || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Behind another tab nothing is drawn: the plates would all fly on coming back, with your taps waiting for them.
+    if (!from || !toEl || !stageEl || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     // The table shows the move first (a new top on a pile): measure where it lands once it has.
     await tick();
     if (!stageEl || (toEl instanceof Element && !toEl.isConnected)) return;
@@ -250,16 +252,19 @@
     pending = [...pending, entry];
     driver.move(move, at).catch((e) => {
       pending = pending.filter((p) => p !== entry);
+      if (move.type === 'play') flown.delete(`${move.card}:${move.pile}`);
       flash(errorText(e instanceof ApiError ? e.code : 'other'));
     });
   }
 
-  // The server's answer to a move of yours: shown from its state now, no longer laid over it.
+  // The server's answer to a move of yours: shown from its state now, no longer laid over it. After a
+  // long gap the answer may be older than the events a view keeps; then the state has it already.
   $effect(() => {
     const events = match.events;
     const list = untrack(() => pending);
     if (!list.length) return;
-    const left = list.filter((p) => !events.some((e) => e.n > p.after && answers(e, p.move, me)));
+    const from = events[0]?.n ?? 0;
+    const left = list.filter((p) => from <= p.after + 1 && !events.some((e) => e.n > p.after && answers(e, p.move, me)));
     if (left.length !== list.length) pending = left;
   });
 
@@ -344,6 +349,8 @@
 
   /** A tap on the table's empty parts drops what you lifted. */
   function tapAway(e: MouseEvent) {
+    // The click that ends a drag with the mouse is no tap.
+    if (suppress) return;
     if (!(e.target as Element).closest('button, .plate-btn, [data-pile], [data-slot], .endb')) {
       pick = null;
       confirm = null;
@@ -357,7 +364,8 @@
   let suppress = false;
 
   function down(e: PointerEvent, p: Pick) {
-    if (!myTurn || e.button > 0) return;
+    // One plate at a time: a second finger would leave the first one's plate in the air.
+    if (!myTurn || e.button > 0 || dragging) return;
     dragging = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, pick: p, el: e.currentTarget as Element };
     addEventListener('pointermove', move);
     addEventListener('pointerup', up);
@@ -391,7 +399,8 @@
     const g = drag;
     drag = null;
     const at = { x: g.from.x + g.dx, y: g.from.y + g.dy, w: g.from.w, h: g.from.h };
-    const target = document.elementFromPoint(e.clientX, e.clientY);
+    // Taken away by the system (a call, a gesture of its own), or your turn is over: it goes nowhere.
+    const target = e.type === 'pointercancel' || !myTurn ? null : document.elementFromPoint(e.clientX, e.clientY);
     const pile = target?.closest('[data-pile]');
     const fan = target?.closest('[data-slot]');
     if (pile && stageEl?.contains(pile)) {
@@ -418,6 +427,8 @@
 
   function keys(e: KeyboardEvent) {
     if (!myTurn || e.metaKey || e.ctrlKey || e.altKey || (e.target as Element)?.closest?.('input, textarea, [contenteditable]')) return;
+    // An open sheet (the settings, how to play) has the keys to itself.
+    if (document.querySelector('ewo-sheet[open], ewo-guide[open]')) return;
     const key = e.key.toLowerCase();
     const n = Number(key);
     if (n >= 1 && n <= 5) {
@@ -580,7 +591,7 @@
               <Plate id={st.stockTop} mini={layout === 'phone'} />
             </button>
           {:else}
-            <div class="otop" aria-label={st.stockTop !== null ? t('plateFrom', { card: label(st.stockTop), where: t('stockOf', { name: p?.name ?? '' }) }) : t('stockEmpty')}>
+            <div class="otop" role="img" aria-label={st.stockTop !== null ? t('plateFrom', { card: label(st.stockTop), where: t('stockOf', { name: p?.name ?? '' }) }) : t('stockEmpty')}>
               {#if st.stock > 1}<span class="back b1"><Plate back /></span>{/if}
               {#if st.stockTop !== null}<Plate id={st.stockTop} mini={layout === 'phone'} />{:else if st.stock > 0}<Plate back />{/if}
             </div>
@@ -621,7 +632,7 @@
     <section class="street">
       {#if layout !== 'phone'}
         <div class="side">
-          <div class="drawpile" aria-label="{t('drawPile')}: {s.draw}">
+          <div class="drawpile" role="img" aria-label="{t('drawPile')}: {s.draw}">
             {#if s.draw > 0}<span class="back b2"><Plate back /></span><span class="back b1"><Plate back /></span><Plate back />{/if}
             <span class="cap">{t('drawPile')} · {s.draw}</span>
           </div>
