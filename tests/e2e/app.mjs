@@ -99,6 +99,8 @@ const oneLeft = () => soloGame({ mine: (seat, state) => { state.draw.push(...sea
 const NAME = { 'skibbo:name': 'Anna' };
 const solo = (game = soloGame()) => ({ ...NAME, 'skibbo:solo': JSON.stringify(game) });
 const settings = (page) => page.locator('ewo-settings-button button').first();
+/** Two taps on the same spot, as a finger does by accident on a phone. */
+const tapTwice = async (page, locator) => { const b = await locator.boundingBox(); await page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2, { delay: 30 }); };
 const HAND = '.hand .plate-btn';
 const middle = async (locator) => { const b = await locator.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 
@@ -429,16 +431,23 @@ export default {
     },
     'the host leaves, the table goes on': async (t) => {
       const { tb } = await myMove(t);
-      const [anna, ben] = [await at(t, tb, 0), await at(t, tb, 1)];
+      const [anna, ben] = [await at(t, tb, 0, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), await at(t, tb, 1)];
       await ben.locator('.hand').waitFor();
       await anna.locator(HAND).first().waitFor();
       await settings(anna).click();
+      // "Yes, end it" comes up where "End the game" was: a double tap only asks.
+      await anna.waitForTimeout(600);
+      await tapTwice(anna, anna.locator('ewo-sheet[open] .game .pair button').first());
+      await anna.waitForTimeout(700);
+      await anna.getByRole('button', { name: 'Keep playing' }).click();
       await anna.getByRole('button', { name: /Leave/ }).first().click();
+      await anna.waitForTimeout(600);
       await anna.locator('.danger-fill').click();
       await anna.locator('.home h1').waitFor();
       assert.equal(await kept(anna, `skibbo:seat:${tb.code}`), null);
       await settings(ben).click();
       await ben.getByRole('button', { name: /End/ }).first().click();
+      await ben.waitForTimeout(600);
       await ben.locator('.danger-fill').click();
       await ben.locator('.final').waitFor();
     },

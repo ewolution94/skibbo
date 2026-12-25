@@ -36,6 +36,14 @@
   const isHost = $derived(Boolean(view && view.me === view.host));
   const hostName = $derived(view?.players.find((p) => p.id === view.host)?.name ?? '');
   let sure: 'end' | 'leave' | 'giveup' | null = $state(null);
+  /** "Yes, end it" stands where "End the game" was: the second tap of a double tap isn't an answer. */
+  let asked = 0;
+  $effect(() => {
+    if (sure) asked = performance.now();
+  });
+  function tooSoon(event: Event) {
+    if (performance.now() - asked < 500) event.stopPropagation();
+  }
   let error = $state('');
   $effect(() => {
     if (!open) {
@@ -84,7 +92,7 @@
   {#if shown}
     <div class="guide"><GuideRow before={onclose} /></div>
     {#if (room && view?.phase === 'play') || ongiveup}
-      <section class="game">
+      <section class="game" onclickcapture={tooSoon}>
         <h3 class="label">{t('thisGame')}</h3>
         {#if sure === 'end'}
           <p class="sure">{t('endSure')}</p>

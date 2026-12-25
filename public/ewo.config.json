@@ -7,6 +7,12 @@
   },
   "notices": [
     {
+      "note": "A double tap on End the game or Leave always asks before anything ends.",
+      "title": { "en": "A double tap ends nothing", "de": "Doppelt getippt beendet nichts" },
+      "body": { "de": "Tippst du in den Einstellungen aus Versehen doppelt auf „Spiel beenden“ oder „Tisch verlassen“, wird immer erst gefragt." },
+      "href": "/"
+    },
+    {
       "note": "A move that didn't get through comes back into your hand, and you can play on.",
       "title": { "en": "Your card comes back", "de": "Deine Karte kommt zurück" },
       "body": { "de": "Kommt ein Zug bei schlechtem Netz nicht an, liegt die Karte wieder auf deiner Hand und du spielst einfach weiter." },
