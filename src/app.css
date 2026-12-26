@@ -85,6 +85,10 @@ html {
   overflow-x: clip;
   font-synthesis: none;
 }
+/* Not while the focus is in the bar itself: the page would jump by the padding. */
+html:has(header.bar:focus-within) {
+  scroll-padding-top: 0;
+}
 
 body {
   background: transparent;
