@@ -6,6 +6,7 @@
     "sounds": { "family": true }
   },
   "notices": [
+    {"note": "On a wide screen, the header lines up with the page below it.", "title": {"en": "The header lines up", "de": "Die Kopfzeile sitzt richtig"}, "body": {"de": "Auf einem breiten Bildschirm steht die Kopfzeile jetzt genau über der Seite statt außen am Rand."}, "href": "/"},
     {
       "note": "A double tap on End the game or Leave always asks before anything ends.",
       "title": { "en": "A double tap ends nothing", "de": "Doppelt getippt beendet nichts" },

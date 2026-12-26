@@ -125,12 +125,13 @@ export default {
     for (const tb of [lobby, play, end]) for (const [k, v] of Object.entries(seatOf(tb.seats[0]))) this.seed[k] = v;
     return { lobby, empty, play, end };
   },
+  align: ['.bar', 'main'],
   pages: [
     { name: 'home', path: '/', ready: '.home h1' },
-    { name: 'alone', path: '/solo', ready: '.hand .plate-btn' },
+    { name: 'alone', align: 'the table fills the screen', path: '/solo', ready: '.hand .plate-btn' },
     { name: 'join', path: (d) => `/${d.empty.code}`, ready: '.join h1', offline: false },
     { name: 'lobby', path: (d) => `/${d.lobby.code}`, ready: '.lobby .player', offline: false },
-    { name: 'table', path: (d) => `/${d.play.code}`, ready: HAND, offline: false },
+    { name: 'table', align: 'the table fills the screen', path: (d) => `/${d.play.code}`, ready: HAND, offline: false },
     { name: 'the end', path: (d) => `/${d.end.code}`, ready: '.final .standings tr', offline: false },
   ],
   storage: [
