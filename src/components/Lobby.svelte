@@ -182,117 +182,121 @@
 {/snippet}
 
 <div class="lobby">
-  <section class="sheet roomcard">
-    <span class="label">{t('code')}</span>
-    <div class="coderow">
-      <span class="code">{view.code}</span>
-      <button class="btn small" type="button" onclick={copy}>{copied ? t('copied') : t('copyLink')}</button>
-    </div>
-    <div class="share">
-      <div class="qr"><Qr url={link} /></div>
-      <p class="hint">{t('invite')}<br /><span class="url">{link}</span></p>
-    </div>
-  </section>
-
-  <section class="sheet seats">
-    <div class="seathead">
-      <h2 class="display">{t('table')}</h2>
-      <span class="label">{seated.length}/{MAX}</span>
-    </div>
-    <div class="chairs" role="list">
-      {#each seated as p, i (p.id)}<div class="li" role="listitem">{@render playerRow(p, i + 1)}</div>{/each}
-    </div>
-    <p class="hint">{isHost ? t('tapHintHost') : t('tapHint')}</p>
-    <p class="hint">{t('tableOrder')}</p>
-    <div class="row">
-      {#if amSeated}
-        <button class="btn small quiet" type="button" onclick={(e) => act('sit', { seated: false }, e)}>{t('watch')}</button>
-      {:else if seated.length < MAX}
-        <button class="btn small" type="button" onclick={(e) => act('sit', { seated: true }, e)}>{t('sit')}</button>
-      {/if}
-      {#if isHost}
-        <button class="btn small" type="button" disabled={seated.length < 2} onclick={(e) => act('shuffle', undefined, e)}>{t('shuffle')}</button>
-        <button class="btn small" type="button" disabled={seated.length >= MAX} onclick={(e) => act('bot', { add: true }, e)}>{t('addBot')}</button>
-      {/if}
-    </div>
-    {#if watching.length}
-      <span class="label">{t('watchers')}</span>
-      <div class="chairs" role="list">
-        {#each watching as p (p.id)}<div class="li" role="listitem">{@render playerRow(p, null)}</div>{/each}
+  <div class="side">
+    <section class="sheet roomcard">
+      <span class="label">{t('code')}</span>
+      <div class="coderow">
+        <span class="code">{view.code}</span>
+        <button class="btn small" type="button" onclick={copy}>{copied ? t('copied') : t('copyLink')}</button>
       </div>
-    {/if}
-  </section>
+      <div class="share">
+        <div class="qr"><Qr url={link} /></div>
+        <p class="hint">{t('invite')}<br /><span class="url">{link}</span></p>
+      </div>
+    </section>
 
-  <section class="sheet setup" aria-label={t('settings')}>
-    <div class="setting">
-      <span class="label">{t('target')}</span>
-      {#if isHost}
-        <ewo-segmented stretch value={String(rules.target)} label={t('target')} onchange={(e) => changeRules({ target: Number(e.detail.value) as Rules['target'] })}>
-          <option value="0">{t('target_0')}</option>
-          <option value="500">{t('target_500')}</option>
-        </ewo-segmented>
-      {:else}
-        <b class="value">{t(`target_${rules.target}`)}</b>
+    <section class="sheet seats">
+      <div class="seathead">
+        <h2 class="display">{t('table')}</h2>
+        <span class="label">{seated.length}/{MAX}</span>
+      </div>
+      <div class="chairs" role="list">
+        {#each seated as p, i (p.id)}<div class="li" role="listitem">{@render playerRow(p, i + 1)}</div>{/each}
+      </div>
+      <p class="hint">{isHost ? t('tapHintHost') : t('tapHint')}</p>
+      <p class="hint">{t('tableOrder')}</p>
+      <div class="row">
+        {#if amSeated}
+          <button class="btn small quiet" type="button" onclick={(e) => act('sit', { seated: false }, e)}>{t('watch')}</button>
+        {:else if seated.length < MAX}
+          <button class="btn small" type="button" onclick={(e) => act('sit', { seated: true }, e)}>{t('sit')}</button>
+        {/if}
+        {#if isHost}
+          <button class="btn small" type="button" disabled={seated.length < 2} onclick={(e) => act('shuffle', undefined, e)}>{t('shuffle')}</button>
+          <button class="btn small" type="button" disabled={seated.length >= MAX} onclick={(e) => act('bot', { add: true }, e)}>{t('addBot')}</button>
+        {/if}
+      </div>
+      {#if watching.length}
+        <span class="label">{t('watchers')}</span>
+        <div class="chairs" role="list">
+          {#each watching as p (p.id)}<div class="li" role="listitem">{@render playerRow(p, null)}</div>{/each}
+        </div>
       {/if}
-      <span class="hint">{t(`targetHint_${rules.target}`)}</span>
-    </div>
-    <div class="setting">
-      <span class="label">{t('stock')}</span>
-      {#if isHost}
-        <ewo-segmented stretch value={String(rules.stock)} label={t('stock')} onchange={(e) => changeRules({ stock: (e.detail.value === 'auto' ? 'auto' : Number(e.detail.value)) as Stock })}>
-          {#each STOCKS as n (n)}<option value={String(n)}>{n === 'auto' ? t('stock_auto') : n}</option>{/each}
-        </ewo-segmented>
-      {:else}
-        <b class="value">{rules.stock === 'auto' ? t('stock_auto') : rules.stock}</b>
-      {/if}
-      <span class="hint" class:warn={stockTooMany}>{stockTooMany ? t('stockTooMany') : stockHint}</span>
-    </div>
-    <div class="setting">
-      <span class="label">{t('teams')}</span>
-      {#if isHost}
-        <ewo-segmented stretch value={rules.teams ? 'on' : 'off'} label={t('teams')} onchange={(e) => changeRules({ teams: e.detail.value === 'on' })}>
-          <option value="off">{t('teams_off')}</option>
-          <option value="on">{t('teams_on')}</option>
-        </ewo-segmented>
-      {:else}
-        <b class="value">{rules.teams ? t('teams_on') : t('teams_off')}</b>
-      {/if}
-      <span class="hint" class:warn={rules.teams && !teamsFit}>{rules.teams ? (teamsFit ? `${t('teamsHint_on')} ${t('teamOrder', { teams: pairs })}` : t('teamsHint_off')) : t('teamsHint_off')}</span>
-    </div>
-    <div class="setting">
-      <span class="label">{t('clock')}</span>
-      {#if isHost}
-        <ewo-segmented stretch value={settings.clock} label={t('clock')} onchange={(e) => change({ clock: e.detail.value as Settings['clock'] })}>
-          <option value="off">{t('clock_off')}</option>
-          <option value="relaxed">{SECONDS.relaxed} s</option>
-          <option value="quick">{SECONDS.quick} s</option>
-        </ewo-segmented>
-      {:else}
-        <b class="value">{settings.clock === 'off' ? t('clock_off') : `${SECONDS[settings.clock]} s`}</b>
-      {/if}
-      {#if settings.clock !== 'off'}<span class="hint">{t('clockHint')}</span>{/if}
-    </div>
-    <div class="setting">
-      <span class="label">{t('bots')}</span>
-      {#if isHost}
-        <ewo-segmented stretch value={settings.bots} label={t('bots')} onchange={(e) => change({ bots: e.detail.value as Level })}>
-          {#each LEVELS as level (level)}<option value={level}>{t(`level_${level}`)}</option>{/each}
-        </ewo-segmented>
-      {:else}
-        <b class="value">{t(`level_${settings.bots}`)}</b>
-      {/if}
-      <span class="hint">{t(`levelHint_${settings.bots}`)}</span>
-    </div>
-  </section>
-  <GuideRow />
+    </section>
+  </div>
 
-  <div class="go">
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
-    {#if isHost}
-      <button class="btn primary block" type="button" disabled={blocked} onclick={(e) => act('start', undefined, e)}>{t('start')}</button>
-    {:else}
-      <p class="hint center">{t('startHint', { name: hostName })}</p>
-    {/if}
+  <div class="side">
+    <section class="sheet setup" aria-label={t('settings')}>
+      <div class="setting">
+        <span class="label">{t('target')}</span>
+        {#if isHost}
+          <ewo-segmented stretch value={String(rules.target)} label={t('target')} onchange={(e) => changeRules({ target: Number(e.detail.value) as Rules['target'] })}>
+            <option value="0">{t('target_0')}</option>
+            <option value="500">{t('target_500')}</option>
+          </ewo-segmented>
+        {:else}
+          <b class="value">{t(`target_${rules.target}`)}</b>
+        {/if}
+        <span class="hint">{t(`targetHint_${rules.target}`)}</span>
+      </div>
+      <div class="setting">
+        <span class="label">{t('stock')}</span>
+        {#if isHost}
+          <ewo-segmented stretch value={String(rules.stock)} label={t('stock')} onchange={(e) => changeRules({ stock: (e.detail.value === 'auto' ? 'auto' : Number(e.detail.value)) as Stock })}>
+            {#each STOCKS as n (n)}<option value={String(n)}>{n === 'auto' ? t('stock_auto') : n}</option>{/each}
+          </ewo-segmented>
+        {:else}
+          <b class="value">{rules.stock === 'auto' ? t('stock_auto') : rules.stock}</b>
+        {/if}
+        <span class="hint" class:warn={stockTooMany}>{stockTooMany ? t('stockTooMany') : stockHint}</span>
+      </div>
+      <div class="setting">
+        <span class="label">{t('teams')}</span>
+        {#if isHost}
+          <ewo-segmented stretch value={rules.teams ? 'on' : 'off'} label={t('teams')} onchange={(e) => changeRules({ teams: e.detail.value === 'on' })}>
+            <option value="off">{t('teams_off')}</option>
+            <option value="on">{t('teams_on')}</option>
+          </ewo-segmented>
+        {:else}
+          <b class="value">{rules.teams ? t('teams_on') : t('teams_off')}</b>
+        {/if}
+        <span class="hint" class:warn={rules.teams && !teamsFit}>{rules.teams ? (teamsFit ? `${t('teamsHint_on')} ${t('teamOrder', { teams: pairs })}` : t('teamsHint_off')) : t('teamsHint_off')}</span>
+      </div>
+      <div class="setting">
+        <span class="label">{t('clock')}</span>
+        {#if isHost}
+          <ewo-segmented stretch value={settings.clock} label={t('clock')} onchange={(e) => change({ clock: e.detail.value as Settings['clock'] })}>
+            <option value="off">{t('clock_off')}</option>
+            <option value="relaxed">{SECONDS.relaxed} s</option>
+            <option value="quick">{SECONDS.quick} s</option>
+          </ewo-segmented>
+        {:else}
+          <b class="value">{settings.clock === 'off' ? t('clock_off') : `${SECONDS[settings.clock]} s`}</b>
+        {/if}
+        {#if settings.clock !== 'off'}<span class="hint">{t('clockHint')}</span>{/if}
+      </div>
+      <div class="setting">
+        <span class="label">{t('bots')}</span>
+        {#if isHost}
+          <ewo-segmented stretch value={settings.bots} label={t('bots')} onchange={(e) => change({ bots: e.detail.value as Level })}>
+            {#each LEVELS as level (level)}<option value={level}>{t(`level_${level}`)}</option>{/each}
+          </ewo-segmented>
+        {:else}
+          <b class="value">{t(`level_${settings.bots}`)}</b>
+        {/if}
+        <span class="hint">{t(`levelHint_${settings.bots}`)}</span>
+      </div>
+    </section>
+    <GuideRow />
+
+    <div class="go">
+      {#if error}<p class="error" role="alert">{error}</p>{/if}
+      {#if isHost}
+        <button class="btn primary block" type="button" disabled={blocked} onclick={(e) => act('start', undefined, e)}>{t('start')}</button>
+      {:else}
+        <p class="hint center">{t('startHint', { name: hostName })}</p>
+      {/if}
+    </div>
   </div>
 </div>
 
@@ -330,6 +334,23 @@
     gap: 16px;
     max-width: 520px;
     margin: 12px auto 0;
+  }
+  /* On a wide screen two columns: the table and its players, then the settings with Start right below them. */
+  .side {
+    display: contents;
+  }
+  @media (min-width: 1100px) {
+    .lobby {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 20px;
+      align-items: start;
+      max-width: none;
+    }
+    .side {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
   }
   .roomcard,
   .seats,

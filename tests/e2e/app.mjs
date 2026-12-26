@@ -151,6 +151,17 @@ export default {
   sameWords: /^Benedikt der Gro$/,
   skip: { 'blocked storage': 'a seat lives in the storage, so tables ask for a name again; own test below' },
   tests: {
+    'on a wide screen the lobby stands in two columns, Start in sight': async (t) => {
+      const page = await t.page({ viewport: { width: 1440, height: 900 } });
+      await page.goto(`${t.base}/${t.data.lobby.code}`);
+      const box = (selector) => page.locator(`.lobby ${selector}`).boundingBox();
+      await page.locator('.lobby .go .btn').waitFor();
+      const [seats, setup, start] = [await box('.seats'), await box('.setup'), await box('.go .btn')];
+      assert.ok(setup.x >= seats.x + seats.width, 'the settings stand beside the table');
+      assert.ok(start.y + start.height <= 900, `Start ends at ${start.y + start.height} px`);
+      await page.setViewportSize({ width: 1099, height: 900 });
+      assert.equal((await box('.setup')).x, (await box('.seats')).x, 'one column below 1100 px');
+    },
     'nobody else’s stream shows a hand': async (t) => {
       const { tb } = await myMove(t);
       const page = await at(t, tb, 1);
